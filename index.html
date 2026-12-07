@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kumon-Style Math Worksheet Generator (US Letter Printable)</title>
+    <!-- Tailwind CSS for Control Panel UI -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Nunito & Inter for clean educational typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Base Typography */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #e5e7eb;
+            color: #111827;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Worksheet Specific Typography (Clean, legible digits) */
+        .worksheet-font {
+            font-family: 'Century Gothic', 'Nunito', 'Arial', sans-serif;
+        }
+
+        /* US Letter Page Dimensions on Screen */
+        .sheet {
+            width: 8.5in;
+            height: 11in;
+            background: #ffffff;
+            margin: 24px auto;
+            padding: 0.5in 0.6in;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Kumon Classic Header Box */
+        .kumon-header {
+            border: 2px solid #000000;
+            border-radius: 6px;
+            padding: 10px 14px;
+            margin-bottom: 18px;
+        }
+
+        .kumon-header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1.5px solid #000000;
+            padding-bottom: 8px;
+            margin-bottom: 8px;
+        }
+
+        .kumon-header-bottom {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 14px;
+            font-weight: 700;
+        }
+
+        .level-badge {
+            background-color: #000000;
+            color: #ffffff;
+            padding: 3px 12px;
+            border-radius: 4px;
+            font-weight: 800;
+            font-size: 15px;
+            letter-spacing: 0.5px;
+        }
+
+        /* Horizontal Layout (2 Columns x 10 Rows = 20 Questions) */
+        .grid-horizontal {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            column-gap: 48px;
+            row-gap: 14px;
+            flex-grow: 1;
+            align-content: space-between;
+            padding: 6px 8px;
+        }
+
+        .q-horiz {
+            display: flex;
+            align-items: center;
+            font-size: 21px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            padding: 4px 0;
+        }
+
+        .q-num {
+            display: inline-block;
+            width: 34px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #4b5563;
+        }
+
+        .q-expr {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .ans-box {
+            display: inline-block;
+            width: 58px;
+            height: 32px;
+            border: 1.5px solid #000000;
+            border-radius: 4px;
+            margin-left: 6px;
+        }
+
+        /* Vertical Layout (4 Columns x 4 Rows = 16 Questions) */
+        .grid-vertical {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            column-gap: 24px;
+            row-gap: 28px;
+            flex-grow: 1;
+            align-content: space-around;
+            padding: 10px 6px;
+        }
+
+        .q-vert {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            padding: 8px 4px;
+        }
+
+        .q-vert-num {
+            align-self: flex-start;
+            font-size: 12px;
+            font-weight: 700;
+            color: #4b5563;
+            margin-bottom: 2px;
+            padding-left: 8px;
+        }
+
+        .vert-stack {
+            display: inline-grid;
+            grid-template-columns: 24px 56px;
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1.25;
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .vert-op {
+            text-align: left;
+            padding-left: 2px;
+        }
+
+        .vert-line {
+            grid-column: 1 / -1;
+            border-bottom: 2.5px solid #000000;
+            margin-top: 3px;
+            margin-bottom: 34px; /* Space for student's handwritten answer */
+        }
+
+        /* Worksheet Footer */
+        .kumon-footer {
+            border-top: 1px solid #9ca3af;
+            padding-top: 8px;
+            margin-top: 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: #4b5563;
+            font-weight: 600;
+        }
+
+        /* Answer Key Styling (4 Mini-Grids per Page) */
+        .ak-page-header {
+            border-bottom: 2px solid #000000;
+            padding-bottom: 8px;
+            margin-bottom: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .ak-grid-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            gap: 18px;
+            flex-grow: 1;
+        }
+
+        .ak-card {
+            border: 1.5px solid #000000;
+            border-radius: 6px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .ak-card-title {
+            font-weight: 800;
+            font-size: 14px;
+            background: #f3f4f6;
+            padding: 4px 8px;
+            border-bottom: 1px solid #000000;
+            margin: -12px -12px 10px -12px;
+            border-radius: 4px 4px 0 0;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .ak-items {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px 12px;
+            font-size: 12.5px;
+            font-weight: 600;
+        }
+
+        .ak-ans-highlight {
+            color: #dc2626;
+            font-weight: 800;
+        }
+
+        /* Responsive Preview Scaling for Small Screens */
+        @media screen and (max-width: 860px) {
+            .preview-wrapper {
+                overflow-x: auto;
+                padding: 0 12px;
+            }
+            .sheet {
+                margin: 16px auto;
+            }
+        }
+
+        /* PRINT MEDIA QUERY - Crucial for US Letter PDF Export */
+        @media print {
+            @page {
+                size: letter portrait;
+                margin: 0;
+            }
+
+            body {
+                background: #ffffff !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            .preview-wrapper {
+                padding: 0 !important;
+                margin: 0 !important;
+                overflow: visible !important;
+            }
+
+            .sheet {
+                width: 8.5in !important;
+                height: 11in !important;
+                margin: 0 !important;
+                padding: 0.5in 0.6in !important;
+                box-shadow: none !important;
+                page-break-after: always;
+                break-after: page;
+            }
+
+            .sheet:last-child {
+                page-break-after: auto;
+                break-after: auto;
+            }
+
+            /* Ensure crisp black printing */
+            * {
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- CONTROL PANEL (Hidden when printing) -->
+    <header class="no-print bg-slate-900 text-white shadow-lg sticky top-0 z-50 border-b border-slate-700">
+        <div class="max-w-7xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 pb-4 border-b border-slate-700">
+                <div>
+                    <h1 class="text-xl font-bold tracking-tight flex items-center gap-2">
+                        <span class="bg-emerald-500 text-slate-950 px-2 py-0.5 rounded text-sm font-extrabold">TPT / ETSY</span>
+                        Kumon-Style Math Worksheet Generator
+                    </h1>
+                    <p class="text-xs text-slate-400 mt-0.5">US Letter (8.5" × 11") Print-Ready PDF Generator • Zero Duplicate Problems Per Page</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <button id="btnGenerate" class="bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold px-4 py-2.5 rounded-lg text-sm transition flex items-center gap-2 shadow cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        Generate New Problems
+                    </button>
+                    <button id="btnPrint" class="bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white font-semibold px-5 py-2.5 rounded-lg text-sm transition flex items-center gap-2 shadow cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
+                        Print / Save as PDF
+                    </button>
+                </div>
+            </div>
+
+            <!-- Settings Grid -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 pt-4 text-sm">
+                <!-- Topic Selector -->
+                <div class="lg:col-span-2">
+                    <label for="topicSelect" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Topic / Operation</label>
+                    <select id="topicSelect" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-400">
+                        <optgroup label="Addition">
+                            <option value="add_1d">Addition: 1-Digit (Sums up to 18)</option>
+                            <option value="add_2d_no_reg">Addition: 2-Digit (No Regrouping)</option>
+                            <option value="add_2d_reg">Addition: 2-Digit (With Regrouping)</option>
+                        </optgroup>
+                        <optgroup label="Subtraction">
+                            <option value="sub_1d">Subtraction: 1-Digit (Within 18)</option>
+                            <option value="sub_2d_no_reg">Subtraction: 2-Digit (No Regrouping)</option>
+                            <option value="sub_2d_reg">Subtraction: 2-Digit (With Regrouping)</option>
+                        </optgroup>
+                        <optgroup label="Multiplication & Division">
+                            <option value="mul_1_12">Multiplication: Times Tables (1–12)</option>
+                            <option value="div_basic">Division: Basic Division Facts (1–12)</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <!-- Layout Orientation -->
+                <div>
+                    <label for="layoutSelect" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Layout Orientation</label>
+                    <select id="layoutSelect" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-400">
+                        <option value="horizontal">Horizontal (20 Qs / Page)</option>
+                        <option value="vertical">Vertical (16 Qs / Page)</option>
+                    </select>
+                </div>
+
+                <!-- Number of Pages -->
+                <div>
+                    <label for="pageCountSelect" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Pages (1–10)</label>
+                    <select id="pageCountSelect" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-400">
+                        <option value="1">1 Page</option>
+                        <option value="2">2 Pages</option>
+                        <option value="3">3 Pages</option>
+                        <option value="4" selected>4 Pages</option>
+                        <option value="5">5 Pages</option>
+                        <option value="6">6 Pages</option>
+                        <option value="8">8 Pages</option>
+                        <option value="10">10 Pages</option>
+                    </select>
+                </div>
+
+                <!-- Level / Set Label -->
+                <div>
+                    <label for="levelInput" class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Level / Set Label</label>
+                    <input type="text" id="levelInput" value="Level A1" placeholder="e.g., Level A1" class="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-indigo-400">
+                </div>
+
+                <!-- Answer Key Toggle -->
+                <div class="flex flex-col justify-between">
+                    <span class="block text-xs font-semibold text-slate-300 uppercase tracking-wider mb-1">Answer Key</span>
+                    <label class="inline-flex items-center cursor-pointer bg-slate-800 border border-slate-600 rounded-lg px-3 py-2">
+                        <input type="checkbox" id="answerKeyToggle" checked class="sr-only peer">
+                        <div class="relative w-9 h-5 bg-slate-600 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-emerald-500"></div>
+                        <span class="ms-2.5 text-xs font-medium text-slate-200">Include Key</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Footer / Brand Input Row -->
+            <div class="mt-3 pt-2 border-t border-slate-800 flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
+                <label for="footerInput" class="font-semibold text-slate-300 uppercase tracking-wider whitespace-nowrap">Store / Copyright Footer:</label>
+                <input type="text" id="footerInput" value="© Learn @ Home | For Personal & Classroom Use Only" class="w-full bg-slate-800 border border-slate-700 rounded px-2.5 py-1.5 text-slate-200 focus:outline-none focus:border-indigo-400">
+            </div>
+        </div>
+    </header>
+
+    <!-- Helper Banner (Hidden when printing) -->
+    <div class="no-print max-w-4xl mx-auto mt-4 px-4">
+        <div class="bg-amber-50 border border-amber-200 text-amber-900 rounded-lg px-4 py-2.5 text-xs flex items-center justify-between gap-2">
+            <span><strong>Print Tip:</strong> When saving as PDF, set Paper Size to <strong>Letter (8.5" × 11")</strong>, Margins to <strong>None</strong>, and uncheck <em>Headers and footers</em> in your browser's print dialog.</span>
+            <span id="statusSummary" class="font-bold whitespace-nowrap text-amber-800"></span>
+        </div>
+    </div>
+
+    <!-- WORKSHEET PREVIEW CONTAINER -->
+    <main id="worksheetContainer" class="preview-wrapper pb-12">
+        <!-- Pages will be dynamically injected here -->
+    </main>
+
+    <script>
+        /**
+         * Kumon-Style Math Worksheet Generator Logic
+         * Generates non-duplicate math problems per page based on selected topic & layout.
+         */
+
+        // DOM Elements
+        const topicSelect = document.getElementById('topicSelect');
+        const layoutSelect = document.getElementById('layoutSelect');
+        const pageCountSelect = document.getElementById('pageCountSelect');
+        const levelInput = document.getElementById('levelInput');
+        const footerInput = document.getElementById('footerInput');
+        const answerKeyToggle = document.getElementById('answerKeyToggle');
+        const btnGenerate = document.getElementById('btnGenerate');
+        const btnPrint = document.getElementById('btnPrint');
+        const worksheetContainer = document.getElementById('worksheetContainer');
+        const statusSummary = document.getElementById('statusSummary');
+
+        // Store generated pages data so toggles/text edits don't unnecessarily wipe numbers unless requested
+        let generatedPagesData = [];
+
+        /**
+         * Utility: Random integer inclusive [min, max]
+         */
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        /**
+         * Generates a single math problem object { a, b, op, answer, key }
+         * based on the selected curriculum topic.
+         */
+        function createProblem(topic) {
+            let a, b, op, answer;
+
+            switch (topic) {
+                case 'add_1d':
+                    a = randInt(1, 9);
+                    b = randInt(1, 9);
+                    op = '+';
+                    answer = a + b;
+                    break;
+
+                case 'add_2d_no_reg': {
+                    // Tens: 1-8, Ones sum <= 9
+                    const aTens = randInt(1, 8);
+                    const bTens = randInt(1, 9 - aTens); // keep sum < 100
+                    const aOnes = randInt(0, 8);
+                    const bOnes = randInt(1, 9 - aOnes);
+                    a = aTens * 10 + aOnes;
+                    b = bTens * 10 + bOnes;
+                    op = '+';
+                    answer = a + b;
+                    break;
+                }
+
+                case 'add_2d_reg': {
+                    // Force regrouping in ones place: aOnes + bOnes >= 10
+                    const aOnes = randInt(2, 9);
+                    const bOnes = randInt(10 - aOnes, 9);
+                    const aTens = randInt(1, 7);
+                    const bTens = randInt(1, 8 - aTens); // keep sum < 100
+                    a = aTens * 10 + aOnes;
+                    b = bTens * 10 + bOnes;
+                    op = '+';
+                    answer = a + b;
+                    break;
+                }
+
+                case 'sub_1d':
+                    // Minuend up to 18, subtrahend 1-9, positive difference
+                    b = randInt(1, 9);
+                    answer = randInt(1, 9);
+                    a = b + answer;
+                    op = '−';
+                    break;
+
+                case 'sub_2d_no_reg': {
+                    // aTens >= bTens, aOnes >= bOnes
+                    const bTens = randInt(1, 7);
+                    const aTens = randInt(bTens + 1, 9);
+                    const bOnes = randInt(1, 8);
+                    const aOnes = randInt(bOnes, 9);
+                    a = aTens * 10 + aOnes;
+                    b = bTens * 10 + bOnes;
+                    op = '−';
+                    answer = a - b;
+                    break;
+                }
+
+                case 'sub_2d_reg': {
+                    // Force borrowing: aOnes < bOnes, and aTens > bTens
+                    const bOnes = randInt(2, 9);
+                    const aOnes = randInt(0, bOnes - 1);
+                    const bTens = randInt(1, 7);
+                    const aTens = randInt(bTens + 1, 9);
+                    a = aTens * 10 + aOnes;
+                    b = bTens * 10 + bOnes;
+                    op = '−';
+                    answer = a - b;
+                    break;
+                }
+
+                case 'mul_1_12':
+                    a = randInt(2, 12);
+                    b = randInt(1, 12);
+                    op = '×';
+                    answer = a * b;
+                    break;
+
+                case 'div_basic':
+                    b = randInt(2, 12); // divisor
+                    answer = randInt(1, 12); // quotient
+                    a = b * answer; // dividend
+                    op = '÷';
+                    break;
+
+                default:
+                    a = randInt(1, 9);
+                    b = randInt(1, 9);
+                    op = '+';
+                    answer = a + b;
+            }
+
+            return {
+                a,
+                b,
+                op,
+                answer,
+                signature: `${a}${op}${b}`
+            };
+        }
+
+        /**
+         * Generates a unique list of N problems for a single page.
+         * Includes a safety counter to prevent infinite loops on smaller problem pools.
+         */
+        function generateUniquePageProblems(topic, count) {
+            const problems = [];
+            const seen = new Set();
+            let attempts = 0;
+            const maxAttempts = 1000;
+
+            while (problems.length < count && attempts < maxAttempts) {
+                attempts++;
+                const prob = createProblem(topic);
+                if (!seen.has(prob.signature)) {
+                    seen.add(prob.signature);
+                    problems.push(prob);
+                }
+            }
+
+            // Fallback if pool size is smaller than requested count (e.g., very narrow rule)
+            while (problems.length < count) {
+                problems.push(createProblem(topic));
+            }
+
+            return problems;
+        }
+
+        /**
+         * Generates fresh dataset for all requested pages
+         */
+        function buildNewDataset() {
+            const topic = topicSelect.value;
+            const layout = layoutSelect.value;
+            const numPages = parseInt(pageCountSelect.value, 10) || 1;
+            const questionsPerPage = layout === 'horizontal' ? 20 : 16;
+
+            generatedPagesData = [];
+            for (let p = 1; p <= numPages; p++) {
+                generatedPagesData.push({
+                    pageNumber: p,
+                    problems: generateUniquePageProblems(topic, questionsPerPage)
+                });
+            }
+
+            renderWorksheets();
+        }
+
+        /**
+         * Renders the worksheet pages and optional Answer Key pages into the DOM
+         */
+        function renderWorksheets() {
+            const layout = layoutSelect.value;
+            const levelText = levelInput.value.trim() || 'Level A1';
+            const footerText = footerInput.value.trim();
+            const showAnswerKey = answerKeyToggle.checked;
+            const totalPages = generatedPagesData.length;
+            const qCount = layout === 'horizontal' ? 20 : 16;
+
+            // Update status bar
+            const akPagesCount = showAnswerKey ? Math.ceil(totalPages / 4) : 0;
+            statusSummary.textContent = `${totalPages} Worksheet Page${totalPages > 1 ? 's' : ''} + ${akPagesCount} Answer Key Page${akPagesCount !== 1 ? 's' : ''}`;
+
+            let html = '';
+
+            // 1. Render Student Worksheet Pages
+            generatedPagesData.forEach((pageData) => {
+                html += `
+                <section class="sheet worksheet-font">
+                    <div>
+                        <!-- Kumon Header Box -->
+                        <div class="kumon-header">
+                            <div class="kumon-header-top">
+                                <div class="text-sm font-bold">
+                                    Name: <span class="inline-block border-b border-black w-56 ml-1"></span>
+                                </div>
+                                <div class="text-sm font-bold">
+                                    Date: <span class="inline-block border-b border-black w-32 ml-1"></span>
+                                </div>
+                                <div class="level-badge">
+                                    ${escapeHTML(levelText)} • Page ${pageData.pageNumber}
+                                </div>
+                            </div>
+                            <div class="kumon-header-bottom">
+                                <div>
+                                    Time: <span class="inline-block border-b border-black w-12 mx-1"></span> min
+                                    <span class="inline-block border-b border-black w-12 mx-1"></span> sec
+                                </div>
+                                <div class="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+                                    Solve each problem carefully.
+                                </div>
+                                <div>
+                                    Score: <span class="inline-block border-b border-black w-12 mx-1"></span> / ${qCount}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                // Grid Content: Horizontal (2x10) vs Vertical (4x4)
+                if (layout === 'horizontal') {
+                    html += `<div class="grid-horizontal">`;
+                    // Order numbers top-to-bottom in left column (1-10), then right column (11-20)
+                    // CSS Grid flows row-by-row by default, so we map row r (0..9) -> left: r+1, right: r+11
+                    for (let r = 0; r < 10; r++) {
+                        const leftIdx = r;
+                        const rightIdx = r + 10;
+                        const pLeft = pageData.problems[leftIdx];
+                        const pRight = pageData.problems[rightIdx];
+
+                        html += renderHorizontalItem(leftIdx + 1, pLeft);
+                        html += renderHorizontalItem(rightIdx + 1, pRight);
+                    }
+                    html += `</div>`;
+                } else {
+                    html += `<div class="grid-vertical">`;
+                    pageData.problems.forEach((prob, idx) => {
+                        html += renderVerticalItem(idx + 1, prob);
+                    });
+                    html += `</div>`;
+                }
+
+                // Footer
+                html += `
+                    <div class="kumon-footer">
+                        <span>${escapeHTML(footerText)}</span>
+                        <span>${escapeHTML(levelText)} — Sheet ${pageData.pageNumber} of ${totalPages}</span>
+                    </div>
+                </section>
+                `;
+            });
+
+            // 2. Render Compact Answer Key Pages (4 Mini-Grids per US Letter Page)
+            if (showAnswerKey && generatedPagesData.length > 0) {
+                const chunks = [];
+                for (let i = 0; i < generatedPagesData.length; i += 4) {
+                    chunks.push(generatedPagesData.slice(i, i + 4));
+                }
+
+                chunks.forEach((chunk, chunkIdx) => {
+                    html += `
+                    <section class="sheet worksheet-font">
+                        <div>
+                            <div class="ak-page-header">
+                                <div>
+                                    <span class="text-lg font-extrabold tracking-tight uppercase">Answer Key</span>
+                                    <span class="ml-2 text-xs font-bold text-gray-600">(${escapeHTML(levelText)})</span>
+                                </div>
+                                <div class="level-badge">
+                                    Key Page ${chunkIdx + 1} of ${chunks.length}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="ak-grid-container">
+                    `;
+
+                    chunk.forEach((pageData) => {
+                        html += `
+                            <div class="ak-card">
+                                <div class="ak-card-title">
+                                    <span>${escapeHTML(levelText)} — Page ${pageData.pageNumber}</span>
+                                    <span>(${pageData.problems.length} Questions)</span>
+                                </div>
+                                <div class="ak-items">
+                        `;
+
+                        // Display in 2 balanced columns (1..10 left, 11..20 right OR 1..8 left, 9..16 right)
+                        const half = Math.ceil(pageData.problems.length / 2);
+                        for (let r = 0; r < half; r++) {
+                            const leftP = pageData.problems[r];
+                            const rightP = pageData.problems[r + half];
+
+                            if (leftP) {
+                                html += `<div><span class="text-gray-500">${r + 1})</span> ${leftP.a} ${leftP.op} ${leftP.b} = <span class="ak-ans-highlight">${leftP.answer}</span></div>`;
+                            }
+                            if (rightP) {
+                                html += `<div><span class="text-gray-500">${r + half + 1})</span> ${rightP.a} ${rightP.op} ${rightP.b} = <span class="ak-ans-highlight">${rightP.answer}</span></div>`;
+                            }
+                        }
+
+                        html += `
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    html += `
+                        </div>
+
+                        <div class="kumon-footer">
+                            <span>${escapeHTML(footerText)}</span>
+                            <span>ANSWER KEY — ${escapeHTML(levelText)}</span>
+                        </div>
+                    </section>
+                    `;
+                });
+            }
+
+            worksheetContainer.innerHTML = html;
+        }
+
+        /**
+         * Helper: Render Horizontal Problem HTML
+         */
+        function renderHorizontalItem(num, prob) {
+            return `
+                <div class="q-horiz">
+                    <span class="q-num">(${num})</span>
+                    <span class="q-expr">
+                        <span>${prob.a}</span>
+                        <span>${prob.op}</span>
+                        <span>${prob.b}</span>
+                        <span>=</span>
+                    </span>
+                    <span class="ans-box"></span>
+                </div>
+            `;
+        }
+
+        /**
+         * Helper: Render Vertical Problem HTML
+         */
+        function renderVerticalItem(num, prob) {
+            return `
+                <div class="q-vert">
+                    <div class="q-vert-num">(${num})</div>
+                    <div class="vert-stack">
+                        <span></span>
+                        <span>${prob.a}</span>
+                        <span class="vert-op">${prob.op}</span>
+                        <span>${prob.b}</span>
+                        <div class="vert-line"></div>
+                    </div>
+                </div>
+            `;
+        }
+
+        /**
+         * Helper: Prevent XSS on user text inputs
+         */
+        function escapeHTML(str) {
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag]));
+        }
+
+        // Event Listeners
+        btnGenerate.addEventListener('click', buildNewDataset);
+        topicSelect.addEventListener('change', buildNewDataset);
+        layoutSelect.addEventListener('change', buildNewDataset);
+        pageCountSelect.addEventListener('change', buildNewDataset);
+
+        // Live re-render without changing numbers when labels or Answer Key toggle change
+        levelInput.addEventListener('input', renderWorksheets);
+        footerInput.addEventListener('input', renderWorksheets);
+        answerKeyToggle.addEventListener('change', renderWorksheets);
+
+        // Print / Save PDF
+        btnPrint.addEventListener('click', () => {
+            window.print();
+        });
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', buildNewDataset);
+    </script>
+</body>
+</html>
